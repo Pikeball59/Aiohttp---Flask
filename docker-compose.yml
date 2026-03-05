@@ -1,5 +1,4 @@
-networks:
-  dev_network:
+version: '3.8'
 
 services:
   db:
@@ -7,22 +6,26 @@ services:
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: advertisements_flask_db
-    networks:
-      - dev_network
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-app_db}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d advertisements_flask_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-app_db}"]
       interval: 5s
       timeout: 3s
       retries: 5
+    networks:
+      - dev_network
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
   app:
     build:
       context: .
     environment:
-      PG_DSN: postgresql://user:password@db:5432/advertisements_flask_db
+      PG_DSN: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-app_db}
+      PG_ASYNC_DSN: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-app_db}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-secret-key-in-production}
     ports:
       - "8000:8000"
     depends_on:
@@ -32,3 +35,9 @@ services:
       - dev_network
     volumes:
       - .:/app
+
+networks:
+  dev_network:
+
+volumes:
+  postgres_data:
